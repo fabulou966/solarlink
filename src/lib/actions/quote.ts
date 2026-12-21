@@ -2,18 +2,17 @@
 
 import { headers } from "next/headers";
 import { supabasePublic } from "@/lib/supabase/public";
-import { site, whatsappReady } from "@/lib/site";
+import { supabaseConfigured } from "@/lib/supabase/env";
+import { buildWhatsappUrl, isServiceId } from "@/lib/quote-message";
+import type { Locale } from "@/lib/i18n";
 
 export type QuoteState = {
   ok: boolean;
   code?: "required" | "long" | "rate" | "generic";
-  /** Ready-to-open wa.me link; only present when WHATSAPP is configured. */
   whatsappUrl?: string;
+  viaWhatsapp?: boolean;
 };
 
-// ── Basic in-memory rate limit ──────────────────────────────────
-// Per-instance only (resets on deploy/restart). Good enough to stop casual
-// spam; the database also caps field lengths, and the form has a honeypot.
 const WINDOW_MS = 10 * 60 * 1000;
 const MAX_PER_WINDOW = 3;
 const hits = new Map<string, number[]>();
@@ -44,13 +43,14 @@ export async function submitQuote(
   _prev: QuoteState,
   formData: FormData,
 ): Promise<QuoteState> {
-  // Honeypot: real visitors never see this field. Bots that fill it get a
-  // fake success and nothing is stored.
   if (String(formData.get("company") ?? "").trim().length > 0) {
     return { ok: true };
   }
 
-  const locale = formData.get("locale") === "en" ? "en" : "ar";
+  const locale: Locale = formData.get("locale") === "en" ? "en" : "ar";
+  const serviceValue = String(formData.get("service") ?? "");
+  if (!isServiceId(serviceValue)) return { ok: false, code: "required" };
+
   const name = String(formData.get("name") ?? "").trim();
   const phone = String(formData.get("phone") ?? "").trim();
   const city = String(formData.get("city") ?? "").trim();
@@ -70,33 +70,41 @@ export async function submitQuote(
     return { ok: false, code: "rate" };
   }
 
-  try {
-    const { error } = await supabasePublic().from("quote_requests").insert({
-      name,
-      phone,
-      city: city || null,
-      message: message || null,
-      locale,
-    });
-    if (error) {
-      console.error("[quote] insert failed:", error.message);
-      return { ok: false, code: "generic" };
+  const whatsappUrl = buildWhatsappUrl({
+    locale,
+    service: serviceValue,
+    name,
+    phone,
+    city,
+    message,
+  });
+
+  let stored = false;
+  if (supabaseConfigured()) {
+    try {
+      const { error } = await supabasePublic().from("quote_requests").insert({
+        name,
+        phone,
+        city: city || null,
+        message: message || null,
+        locale,
+        service: serviceValue,
+      });
+      if (error) {
+        console.error("[quote] insert failed, handing the request to WhatsApp:", error.message);
+      } else {
+        stored = true;
+      }
+    } catch (err) {
+      console.error(
+        "[quote] unexpected error, handing the request to WhatsApp:",
+        err instanceof Error ? err.message : err,
+      );
     }
-  } catch (err) {
-    console.error("[quote] unexpected error:", err instanceof Error ? err.message : err);
-    return { ok: false, code: "generic" };
+  } else {
+    console.warn("[quote] Supabase is not configured — the request will be sent via WhatsApp.");
   }
 
-  // WhatsApp is optional: only hand back a link when the number is set.
-  let whatsappUrl: string | undefined;
-  if (whatsappReady()) {
-    const text =
-      `مرحبا، أريد عرض سعر لنظام طاقة شمسية.\n` +
-      `الاسم: ${name}\nالهاتف: ${phone}\n${city ? `المدينة: ${city}\n` : ""}${
-        message ? `${message}\n` : ""
-      }`;
-    whatsappUrl = `https://wa.me/${site.whatsapp}?text=${encodeURIComponent(text)}`;
-  }
-
-  return { ok: true, whatsappUrl };
+  if (!whatsappUrl) return stored ? { ok: true } : { ok: false, code: "generic" };
+  return { ok: true, whatsappUrl, viaWhatsapp: !stored };
 }
