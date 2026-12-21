@@ -1,10 +1,8 @@
 name: Deploy database migrations
 
+# Database deployment is postponed. Run only manually (workflow_dispatch)
+# after the database work resumes and the production environment is approved.
 on:
-  push:
-    branches: [main]
-    paths:
-      - "supabase/migrations/**"
   workflow_dispatch:
 
 concurrency:
