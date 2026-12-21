@@ -15,6 +15,9 @@ export default function ProjectCard({
   const title = p.title[lang];
   const summary = p.summary[lang];
   const href = `/${lang}/projects/${p.slug}`;
+  const meta = [p.sizeKw != null ? `${p.sizeKw} kW` : "", p.city ?? "", p.loads?.[lang] ?? ""]
+    .filter(Boolean)
+    .join(" · ");
   return (
     <div className="proj">
       <Link className="ph" href={href}>
@@ -30,6 +33,7 @@ export default function ProjectCard({
           <Link href={href}>{title}</Link>
         </h3>
         <p>{summary}</p>
+        {meta && <p className="pmeta">{meta}</p>}
         <div className="flex gap-2">
           <Link className="ghost" href={href}>
             {t.details}

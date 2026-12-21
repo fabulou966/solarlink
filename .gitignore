@@ -51,6 +51,16 @@ yarn-error.log*
 # vercel
 .vercel
 
+# supabase CLI temp state
+supabase/.temp/
+
+# python
+__pycache__/
+*.pyc
+
+# docker build artifacts (none should be committed)
+.docker/
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts

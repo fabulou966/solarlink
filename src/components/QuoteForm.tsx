@@ -2,19 +2,27 @@
 
 import { useActionState, useEffect, useRef } from "react";
 import { submitQuote, type QuoteState } from "@/lib/actions/quote";
+import { useServiceSelection } from "./ServiceSelection";
 import type { Dict, Locale } from "@/lib/i18n";
 
 const INITIAL: QuoteState = { ok: false };
 
 export default function QuoteForm({ t, lang }: { t: Dict; lang: Locale }) {
   const [state, action, pending] = useActionState(submitQuote, INITIAL);
+  const { selection } = useServiceSelection();
   const formRef = useRef<HTMLFormElement>(null);
+  const selectRef = useRef<HTMLSelectElement>(null);
   const openedRef = useRef(false);
 
   // Reset the fields after a successful send.
   useEffect(() => {
     if (state.ok) formRef.current?.reset();
   }, [state]);
+
+  // Preselect the service chosen from a Services card.
+  useEffect(() => {
+    if (selection.service && selectRef.current) selectRef.current.value = selection.service;
+  }, [selection]);
 
   // Follow the WhatsApp redirect only when the number is configured.
   useEffect(() => {
@@ -25,7 +33,9 @@ export default function QuoteForm({ t, lang }: { t: Dict; lang: Locale }) {
   }, [state]);
 
   const message = state.ok
-    ? t.thanks
+    ? state.viaWhatsapp
+      ? t.thanksWa
+      : t.thanks
     : state.code === "required"
       ? t.errRequired
       : state.code === "long"
@@ -65,6 +75,19 @@ export default function QuoteForm({ t, lang }: { t: Dict; lang: Locale }) {
       <div>
         <label htmlFor="c">{t.fc}</label>
         <input id="c" name="city" maxLength={80} autoComplete="address-level2" />
+      </div>
+      <div>
+        <label htmlFor="s">{t.fs}</label>
+        <select id="s" name="service" ref={selectRef} defaultValue="" required>
+          <option value="" disabled>
+            {t.servicePick}
+          </option>
+          {t.serviceOptions.map((o) => (
+            <option key={o.id} value={o.id}>
+              {o.label}
+            </option>
+          ))}
+        </select>
       </div>
       <div>
         <label htmlFor="m">{t.fm}</label>

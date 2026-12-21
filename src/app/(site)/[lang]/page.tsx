@@ -3,7 +3,8 @@ import Header from "@/components/Header";
 import Hero from "@/components/Hero";
 import Services from "@/components/Services";
 import HowWeWork from "@/components/HowWeWork";
-import ProjectCard from "@/components/ProjectCard";
+import ProjectsSection from "@/components/ProjectsSection";
+import { ServiceSelectionProvider } from "@/components/ServiceSelection";
 import About from "@/components/About";
 import Faq from "@/components/Faq";
 import QuoteForm from "@/components/QuoteForm";
@@ -23,7 +24,7 @@ export default async function HomePage({
   const projects = await getPublishedProjects();
 
   return (
-    <>
+    <ServiceSelectionProvider>
       <Header t={t} lang={L} />
       <Hero t={t} />
 
@@ -31,20 +32,7 @@ export default async function HomePage({
 
       <HowWeWork t={t} />
 
-      <section
-        id="projects"
-        style={{ background: "color-mix(in srgb, var(--line) 35%, transparent)" }}
-      >
-        <div className="w">
-          <h2>{t.p_t}</h2>
-          <p className="sub">{t.p_s}</p>
-          <div className="grid">
-            {projects.map((p) => (
-              <ProjectCard key={p.slug} p={p} t={t} lang={L} />
-            ))}
-          </div>
-        </div>
-      </section>
+      <ProjectsSection projects={projects} t={t} lang={L} />
 
       <About t={t} />
 
@@ -64,6 +52,6 @@ export default async function HomePage({
       </section>
 
       <Footer lang={L} />
-    </>
+    </ServiceSelectionProvider>
   );
 }

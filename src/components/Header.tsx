@@ -1,4 +1,5 @@
 import Link from "next/link";
+import BrandLogo from "./BrandLogo";
 import type { Dict, Locale } from "@/lib/i18n";
 
 export default function Header({ t, lang }: { t: Dict; lang: Locale }) {
@@ -7,7 +8,7 @@ export default function Header({ t, lang }: { t: Dict; lang: Locale }) {
     <header>
       <div className="w">
         <Link href={`/${lang}`} className="logo">
-          Solar<b>Link</b>
+          <BrandLogo height={48} priority />
         </Link>
         <nav>
           <a className="h" href="#services">

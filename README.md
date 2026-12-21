@@ -41,7 +41,8 @@ Supabase-backed admin for projects, photos, BOQ PDFs and quote requests.
 3. Create the database schema in the Supabase SQL editor, in order:
 
    - `supabase/step3.sql` — tables, RLS, `is_admin()`, storage buckets, seed row
-   - `supabase/step4-boq.sql` — `boq_path` column and `project-docs` bucket
+    - `supabase/step4-boq.sql` — `boq_path` column and `project-docs` bucket
+    - `supabase/step5-service-media.sql` — quote `service`, project `loads`/`video_url`, `projects-media` bucket
 
 4. Create an admin user in Supabase → Authentication → Users, then add it to
    the allow-list (replace the email):

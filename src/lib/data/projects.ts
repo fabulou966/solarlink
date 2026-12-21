@@ -4,8 +4,8 @@ import { join } from "node:path";
 import { cacheLife, cacheTag } from "next/cache";
 import { supabaseConfigured } from "@/lib/supabase/env";
 import { supabasePublic } from "@/lib/supabase/public";
-import { publicDocUrl, publicPhotoUrl, thumbUrl } from "@/lib/images";
-import { fallbackProjects, type Project, type Spec } from "@/lib/projects";
+import { publicDocUrl, publicMediaUrl, publicPhotoUrl, thumbUrl } from "@/lib/images";
+import { fallbackProjects, type Project, type ProjectCategory, type Spec } from "@/lib/projects";
 
 export const PROJECTS_TAG = "projects";
 
@@ -32,6 +32,9 @@ type ProjectRow = {
   boq_path: string | null;
   published: boolean;
   created_at: string;
+  loads_ar?: string | null;
+  loads_en?: string | null;
+  video_url?: string | null;
   project_images: ImageRow[] | null;
 };
 
@@ -104,6 +107,13 @@ export function specsOf(row: ProjectRow): Spec[] | undefined {
   return specs.length ? specs : undefined;
 }
 
+function categoryOf(row: ProjectRow): ProjectCategory {
+  const text = `${row.slug} ${row.loads_ar ?? ""} ${row.loads_en ?? ""}`.toLowerCase();
+  if (/pump|irrigat|ضخ|مضخة|ري زراعي/.test(text)) return "pumping";
+  if (/design|brand|study|تصميم|هوية|دراسة/.test(text)) return "design";
+  return "systems";
+}
+
 export function rowToProject(row: ProjectRow): Project {
   const images = [...(row.project_images ?? [])]
     .sort((a, b) => a.sort_order - b.sort_order)
@@ -134,6 +144,13 @@ export function rowToProject(row: ProjectRow): Project {
     coverThumb,
     ogImage: existsSync(ogPath) ? `/og/${row.slug}.jpg` : "/og/site.jpg",
     boqUrl: row.boq_path ? publicDocUrl(row.boq_path) : null,
+    loads:
+      row.loads_ar || row.loads_en
+        ? { ar: row.loads_ar ?? "", en: row.loads_en ?? "" }
+        : undefined,
+    city: row.city,
+    videoUrl: publicMediaUrl(row.video_url) || undefined,
+    category: categoryOf(row),
   };
 }
 
