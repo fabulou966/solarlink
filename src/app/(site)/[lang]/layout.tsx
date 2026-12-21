@@ -27,7 +27,7 @@ export async function generateMetadata({
     openGraph: {
       title: dict[L].title,
       description: dict[L].description,
-      images: [{ url: "/og/site.jpg", width: 1200, height: 630, alt: "SolarLink" }],
+      images: [{ url: `${site.url}/brand/og.png`, width: 1200, height: 630, alt: "SolarLink" }],
       locale: L === "ar" ? "ar_AR" : "en_US",
       type: "website",
     },
@@ -35,7 +35,7 @@ export async function generateMetadata({
       card: "summary_large_image",
       title: dict[L].title,
       description: dict[L].description,
-      images: ["/og/site.jpg"],
+      images: [`${site.url}/brand/og.png`],
     },
   };
 }
