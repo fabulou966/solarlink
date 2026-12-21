@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { dict, isLocale, locales, type Locale } from "@/lib/i18n";
 import { site } from "@/lib/site";
+import FloatingWhatsapp from "@/components/FloatingWhatsapp";
 import "../../globals.css";
 
 export function generateStaticParams() {
@@ -51,7 +52,10 @@ export default async function RootLayout({
   const L = lang as Locale;
   return (
     <html lang={L} dir={dict[L].dir} data-scroll-behavior="smooth">
-      <body>{children}</body>
+      <body>
+        {children}
+        <FloatingWhatsapp lang={L} />
+      </body>
     </html>
   );
 }

@@ -125,6 +125,15 @@ export default async function ProjectPage({
             )}
           </div>
 
+          {p.videoUrl && (
+            <section>
+              <h2>{t.videoTitle}</h2>
+              <div className="video-wrap">
+                <video controls preload="metadata" playsInline poster={p.cover} src={p.videoUrl} />
+              </div>
+            </section>
+          )}
+
           {p.images.length > 0 && (
             <section>
               <h2>{t.photos}</h2>
