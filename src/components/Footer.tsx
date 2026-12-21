@@ -1,3 +1,4 @@
+import BrandLogo from "./BrandLogo";
 import type { Locale } from "@/lib/i18n";
 
 export default function Footer({ lang }: { lang: Locale }) {
@@ -5,6 +6,9 @@ export default function Footer({ lang }: { lang: Locale }) {
   return (
     <footer>
       <div className="w">
+        <div className="footer-brand">
+          <BrandLogo height={40} />
+        </div>
         <p>
           {ar
             ? "SolarLink — تركيب أنظمة الطاقة الشمسية ودعم فني. الخصوصية | © 2026 SolarLink"

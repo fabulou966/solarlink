@@ -43,13 +43,16 @@ body {
 header {
   position: sticky;
   top: env(safe-area-inset-top, 0px);
-  background: var(--bg);
+  background: #fff;
+  color: #10243a;
   border-bottom: 1px solid var(--line);
   z-index: 5;
 }
-header .w { display: flex; align-items: center; justify-content: space-between; height: 60px; }
-.logo { font-weight: 800; font-size: 1.3rem; letter-spacing: 0.2px; text-decoration: none; color: var(--ink); }
-.logo b { color: var(--sun2); }
+header .w { display: flex; align-items: center; justify-content: space-between; height: 60px; gap: 12px; }
+.logo { display: inline-flex; align-items: center; flex-shrink: 0; text-decoration: none; color: inherit; }
+.logo img { display: block; }
+header nav a, header #lang { color: #10243a; }
+header #lang { border-color: #10243a; }
 nav { display: flex; gap: 18px; align-items: center; }
 nav a { color: var(--ink); text-decoration: none; font-weight: 600; font-size: 0.95rem; }
 button, .btn { font: inherit; cursor: pointer; }
@@ -198,6 +201,16 @@ button.btn:disabled { opacity: 0.65; cursor: progress; }
 .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
 
 footer { padding: 28px 0; text-align: center; color: var(--mute); font-size: 0.9rem; }
+.footer-brand {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #fff;
+  border-radius: 12px;
+  padding: 10px 16px;
+  margin: 0 0 16px;
+}
+.footer-brand img { display: block; }
 
 /* ── Project page ── */
 .back { display: inline-block; margin-top: 26px; color: #c5d0dc; text-decoration: none; font-weight: 600; }
