@@ -8,7 +8,7 @@ export const site = {
   whatsapp: "249117027936",
 
   // Public site URL (used for SEO / Open Graph / sitemap).
-  url: "https://solarlink-one.vercel.app",
+  url: process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/+$/, "") || "https://solarlink-one.vercel.app",
 };
 
 export function whatsappReady(): boolean {
