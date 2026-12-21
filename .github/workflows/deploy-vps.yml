@@ -1,0 +1,150 @@
+name: Deploy to VPS
+
+# Automatic deploy is disabled until the VPS exists. Run manually.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-vps-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build image
+        # NEXT_PUBLIC_* are public and come from repository VARIABLES, never secrets.
+        run: |
+          docker build \
+            --build-arg NEXT_PUBLIC_SUPABASE_URL="${{ vars.NEXT_PUBLIC_SUPABASE_URL }}" \
+            --build-arg NEXT_PUBLIC_SUPABASE_ANON_KEY="${{ vars.NEXT_PUBLIC_SUPABASE_ANON_KEY }}" \
+            -t "solarlink-web:${{ github.sha }}" \
+            -t solarlink-web:latest \
+            .
+      - name: Save image
+        run: docker save "solarlink-web:${{ github.sha }}" solarlink-web:latest | gzip > solarlink-web.tar.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: solarlink-web-image
+          path: solarlink-web.tar.gz
+          retention-days: 3
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    # Required reviewers are configured on this environment in GitHub.
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: solarlink-web-image
+      - name: Set up SSH
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_PORT: ${{ secrets.SSH_PORT || '22' }}
+        run: |
+          set -euo pipefail
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+          {
+            echo "Host vps"
+            echo "  HostName $SSH_HOST"
+            echo "  User $SSH_USER"
+            echo "  Port $SSH_PORT"
+            echo "  IdentityFile ~/.ssh/id_ed25519"
+            echo "  StrictHostKeyChecking yes"
+          } > ~/.ssh/config
+          chmod 600 ~/.ssh/config
+      - name: Copy compose file
+        run: scp docker-compose.prod.yml vps:/opt/solarlink/docker-compose.prod.yml
+      - name: Load image and restart
+        run: |
+          set -euo pipefail
+          gzip -dc solarlink-web.tar.gz | ssh vps '
+            set -euo pipefail
+            if docker image inspect solarlink-web:latest >/dev/null 2>&1; then
+              docker tag solarlink-web:latest solarlink-web:previous
+            fi
+            docker load
+            cd /opt/solarlink
+            docker compose -f docker-compose.prod.yml up -d
+          '
+      - name: Wait for health
+        run: |
+          set -euo pipefail
+          for i in $(seq 1 30); do
+            status=$(ssh vps "docker inspect --format '{{if .State.Health}}{{.State.Health.Status}}{{else}}{{.State.Status}}{{end}}' solarlink-web 2>/dev/null || true")
+            echo "health: $status"
+            if [ "$status" = "healthy" ]; then exit 0; fi
+            sleep 5
+          done
+          echo "container did not become healthy" >&2
+          ssh vps "docker compose -f /opt/solarlink/docker-compose.prod.yml logs --tail=50 web" || true
+          exit 1
+
+  smoke:
+    needs: deploy
+    runs-on: ubuntu-latest
+    steps:
+      - name: Set up SSH
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_PORT: ${{ secrets.SSH_PORT || '22' }}
+        run: |
+          set -euo pipefail
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+          {
+            echo "Host vps"
+            echo "  HostName $SSH_HOST"
+            echo "  User $SSH_USER"
+            echo "  Port $SSH_PORT"
+            echo "  IdentityFile ~/.ssh/id_ed25519"
+            echo "  StrictHostKeyChecking yes"
+          } > ~/.ssh/config
+          chmod 600 ~/.ssh/config
+      - name: Check routes
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+        run: |
+          set -euo pipefail
+          : "${SITE_URL:?SITE_URL repository variable is required}"
+          failed=0
+          for path in /ar /en /sitemap.xml /robots.txt; do
+            code=$(curl -sS -o /dev/null -w '%{http_code}' --retry 5 --retry-delay 5 "$SITE_URL$path" || true)
+            echo "$path -> $code"
+            if [ "$code" != "200" ]; then failed=1; fi
+          done
+          if [ "$failed" -ne 0 ]; then
+            echo "Smoke test failed; rolling back to solarlink-web:previous" >&2
+            ssh vps '
+              set -euo pipefail
+              if docker image inspect solarlink-web:previous >/dev/null 2>&1; then
+                docker tag solarlink-web:previous solarlink-web:latest
+                cd /opt/solarlink
+                docker compose -f docker-compose.prod.yml up -d
+                echo "rolled back to previous image"
+              else
+                echo "no previous image to roll back to" >&2
+              fi
+            '
+            exit 1
+          fi
