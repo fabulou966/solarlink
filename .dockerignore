@@ -1,0 +1,13 @@
+# Docker ignore — keep the build context small and avoid copying host artifacts.
+.next/
+node_modules/
+npm-debug.log*
+.env
+.env.local
+.git/
+.gitignore
+README.md
+supabase/
+scripts/
+docs/
+*.md

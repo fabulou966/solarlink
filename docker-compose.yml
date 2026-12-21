@@ -1,0 +1,38 @@
+# ────────────────────────────────────────────────────────────────
+# docker-compose.yml — SolarLink Next.js + local Supabase
+# Next.js container builds with NEXT_PUBLIC_SUPABASE_URL pointed at
+# host.docker.internal:54321 so the browser (inside the container) reaches
+# Supabase local running on the host. RTL (ar/en) is preserved via the app
+# itself; nothing here changes language direction.
+# ────────────────────────────────────────────────────────────────
+
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        # Container-side URL: browser inside the container talks to Supabase
+        # local on the host via Docker Desktop gateway.
+        NEXT_PUBLIC_SUPABASE_URL: http://host.docker.internal:54321
+    image: solarlink/web:latest
+    container_name: solarlink-web
+    ports:
+      - "3000:3000"
+    env_file:
+      - .env.local
+    environment:
+      NODE_ENV: production
+      NEXT_TELEMETRY_DISABLED: "1"
+      PORT: "3000"
+      HOSTNAME: "0.0.0.0"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+    # Keep the container lightweight; no secrets printed here.
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:3000/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
