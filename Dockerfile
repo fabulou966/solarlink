@@ -20,11 +20,13 @@ WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 # Next.js public NEXT_PUBLIC_* values are inlined at build time.
-# docker-compose passes NEXT_PUBLIC_SUPABASE_URL=http://host.docker.internal:54321
-# so the container reaches Supabase local on the host; keep .env.local for
-# host-side `npm run dev` (http://127.0.0.1:54321).
-ARG NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321
+# They default to empty (no database): the site then uses fallbackProjects
+# and the quote form hands off to WhatsApp. docker-compose.yml passes
+# host.docker.internal:54321 for local Supabase; CI passes repository vars.
+ARG NEXT_PUBLIC_SUPABASE_URL=""
+ARG NEXT_PUBLIC_SUPABASE_ANON_KEY=""
 ENV NEXT_PUBLIC_SUPABASE_URL=${NEXT_PUBLIC_SUPABASE_URL}
+ENV NEXT_PUBLIC_SUPABASE_ANON_KEY=${NEXT_PUBLIC_SUPABASE_ANON_KEY}
 ENV NEXT_TELEMETRY_DISABLED 1
 RUN npm run build
 
