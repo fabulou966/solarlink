@@ -1,8 +1,7 @@
 name: Deploy to VPS
 
+# Automatic deploy is disabled until the VPS exists. Run manually.
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
