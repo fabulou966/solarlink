@@ -1,0 +1,39 @@
+# Production Caddy configuration (placeholder domain: example.com).
+# Caddy is installed from the OS package manager, NOT as a container.
+# Install: copy to /etc/caddy/Caddyfile, then `sudo systemctl reload caddy`.
+# Caddy obtains and renews HTTPS certificates automatically once DNS points
+# at the server and ports 80/443 are open.
+
+{
+	# Replace with a real address; used for ACME account notices.
+	email admin@example.com
+	# While testing DNS/TLS, uncomment to avoid Let's Encrypt rate limits:
+	# acme_ca https://acme-staging-v02.api.letsencrypt.org/directory
+}
+
+# www -> apex redirect (keeps one canonical origin).
+www.example.com {
+	redir https://example.com{uri} permanent
+}
+
+example.com {
+	encode zstd gzip
+
+	header {
+		-Server
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+	}
+
+	reverse_proxy 127.0.0.1:3000
+}
+
+# HTTP-only fallback for before DNS is ready (or to test over the raw IP).
+# Comment out the HTTPS blocks above while using this:
+# :80 {
+# 	encode gzip
+# 	reverse_proxy 127.0.0.1:3000
+# }
